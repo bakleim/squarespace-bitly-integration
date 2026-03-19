@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Squarespace × Bitly Integration Prototype</title>
+  <style>
+    :root {
+      --sqsp-black: #111;
+      --sqsp-white: #fff;
+      --sqsp-gray-100: #f5f5f5;
+      --sqsp-gray-200: #e8e8e8;
+      --sqsp-gray-300: #d4d4d4;
+      --sqsp-gray-500: #767676;
+      --sqsp-gray-700: #444;
+      --bitly-orange: #ee6123;
+      --bitly-orange-hover: #d9551b;
+      --bitly-coral: #ff4f00;
+      --radius: 4px;
+      --radius-lg: 8px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.12);
+      --shadow-lg: 0 12px 48px rgba(0,0,0,0.2);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--sqsp-gray-100);
+      color: var(--sqsp-black);
+      min-height: 100vh;
+    }
+
+    /* Squarespace Editor Shell */
+    .sqsp-editor {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sqsp-sidebar {
+      width: 280px;
+      background: var(--sqsp-black);
+      color: var(--sqsp-white);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sqsp-logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sqsp-logo svg { width: 20px; height: 20px; fill: white; }
+
+    .sqsp-nav { list-style: none; }
+
+    .sqsp-nav li {
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sqsp-nav li:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.08); }
+    .sqsp-nav li.active { color: #fff; background: rgba(255,255,255,0.12); }
+
+    .sqsp-nav li svg { width: 16px; height: 16px; fill: currentColor; opacity: 0.7; }
+
+    .sqsp-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sqsp-topbar {
+      height: 56px;
+      background: var(--sqsp-white);
+      border-bottom: 1px solid var(--sqsp-gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+
+    .sqsp-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--sqsp-gray-500);
+    }
+
+    .sqsp-site-name { font-weight: 600; color: var(--sqsp-black); }
+
+    .sqsp-topbar-actions { display: flex; gap: 8px; }
+
+    .sqsp-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+
+    .sqsp-btn-secondary {
+      background: var(--sqsp-gray-100);
+      color: var(--sqsp-black);
+    }
+    .sqsp-btn-secondary:hover { background: var(--sqsp-gray-200); }
+
+    .sqsp-btn-primary {
+      background: var(--sqsp-black);
+      color: var(--sqsp-white);
+    }
+    .sqsp-btn-primary:hover { background: #333; }
+
+    .sqsp-canvas {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--sqsp-gray-100);
+      padding: 40px;
+      position: relative;
+    }
+
+    /* Mock Website Preview */
+    .site-preview {
+      width: 100%;
+      max-width: 900px;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .site-preview-header {
+      height: 64px;
+      background: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+    }
+
+    .site-preview-header-brand {
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .site-preview-header-nav {
+      display: flex;
+      gap: 24px;
+    }
+
+    .site-preview-header-nav span {
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+    }
+
+    .site-preview-hero {
+      padding: 80px 48px;
+      text-align: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+    }
+
+    .site-preview-hero h1 {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+    }
+
+    .site-preview-hero p {
+      font-size: 18px;
+      opacity: 0.8;
+      max-width: 500px;
+      margin: 0 auto 32px;
+      line-height: 1.6;
+    }
+
+    .site-preview-hero-btn {
+      display: inline-block;
+      padding: 14px 32px;
+      background: white;
+      color: #1a1a2e;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .site-preview-section {
+      padding: 48px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .site-preview-card {
+      background: var(--sqsp-gray-100);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px;
+      text-align: center;
+    }
+
+    .site-preview-card-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--sqsp-gray-200);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+    }
+
+    .site-preview-card h3 { font-size: 14px; margin-bottom: 8px; }
+    .site-preview-card p { font-size: 13px; color: var(--sqsp-gray-500); line-height: 1.5; }
+
+    /* Overlay / Modal Backdrop */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .overlay.active { opacity: 1; pointer-events: all; }
+
+    /* Site Availability Panel (Squarespace Style) */
+    .publish-panel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 420px;
+      height: 100vh;
+      background: white;
+      z-index: 90;
+      box-shadow: var(--shadow-lg);
+      transition: right 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .publish-panel.active { right: 0; }
+
+    .publish-panel-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--sqsp-gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .publish-panel-header h2 { font-size: 16px; font-weight: 600; }
+
+    .publish-panel-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius);
+      color: var(--sqsp-gray-500);
+    }
+
+    .publish-panel-close:hover { background: var(--sqsp-gray-100); }
+
+    .publish-panel-body { padding: 24px; flex: 1; overflow-y: auto; }
+
+    .publish-option {
+      padding: 16px;
+      border: 2px solid var(--sqsp-gray-200);
+      border-radius: var(--radius-lg);
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .publish-option:hover { border-color: var(--sqsp-gray-300); }
+
+    .publish-option.selected { border-color: var(--sqsp-black); }
+
+    .publish-option-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .publish-radio {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--sqsp-gray-300);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .publish-option.selected .publish-radio {
+      border-color: var(--sqsp-black);
+    }
+
+    .publish-option.selected .publish-radio::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      background: var(--sqsp-black);
+      border-radius: 50%;
+    }
+
+    .publish-option-title { font-size: 14px; font-weight: 600; }
+    .publish-option-desc { font-size: 13px; color: var(--sqsp-gray-500); margin-left: 30px; }
+
+    .publish-panel-footer {
+      padding: 20px 24px;
+      border-top: 1px solid var(--sqsp-gray-200);
+    }
+
+    .publish-save-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--sqsp-black);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .publish-save-btn:hover { background: #333; }
+
+    /* Post-Publish Modal */
+    .modal {
+      background: white;
+      border-radius: 12px;
+      width: 480px;
+      max-width: 90vw;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform 0.25s;
+      overflow: hidden;
+    }
+
+    .overlay.active .modal { transform: scale(1); }
+
+    .modal-header {
+      padding: 24px 28px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--sqsp-gray-500);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius);
+    }
+
+    .modal-close:hover { background: var(--sqsp-gray-100); }
+
+    .modal-body { padding: 20px 28px 28px; }
+
+    /* Step 1: Site Published */
+    .published-check {
+      width: 56px;
+      height: 56px;
+      background: #e8f5e9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .published-check svg { width: 28px; height: 28px; fill: #2e7d32; }
+
+    .modal h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 8px; }
+    .modal .subtitle { font-size: 14px; color: var(--sqsp-gray-500); line-height: 1.5; margin-bottom: 24px; }
+
+    .bitly-cta {
+      background: linear-gradient(135deg, #fff3ed 0%, #fff8f4 100%);
+      border: 1.5px solid #ffd9c4;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .bitly-cta:hover { border-color: var(--bitly-orange); box-shadow: 0 2px 12px rgba(238,97,35,0.15); }
+
+    .bitly-cta-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--bitly-orange);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .bitly-cta-icon svg { width: 22px; height: 22px; fill: white; }
+
+    .bitly-cta-text h3 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .bitly-cta-text p { font-size: 13px; color: var(--sqsp-gray-500); }
+
+    .bitly-cta-arrow {
+      margin-left: auto;
+      color: var(--bitly-orange);
+      font-size: 18px;
+    }
+
+    .share-options {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .share-btn {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--sqsp-gray-200);
+      border-radius: var(--radius);
+      background: white;
+      font-size: 13px;
+      color: var(--sqsp-gray-700);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .share-btn:hover { background: var(--sqsp-gray-100); }
+
+    /* Step 2: OAuth Screen */
+    .oauth-modal {
+      width: 440px;
+    }
+
+    .oauth-header {
+      padding: 32px 28px 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--sqsp-gray-200);
+    }
+
+    .oauth-logos {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .oauth-logo-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .oauth-logo-sqsp { background: var(--sqsp-black); }
+    .oauth-logo-bitly { background: var(--bitly-orange); }
+
+    .oauth-logo-box svg { width: 24px; height: 24px; fill: white; }
+
+    .oauth-connect-icon { color: var(--sqsp-gray-300); font-size: 20px; }
+
+    .oauth-header h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .oauth-header p { font-size: 13px; color: var(--sqsp-gray-500); }
+
+    .oauth-body { padding: 24px 28px; }
+
+    .oauth-perms {
+      list-style: none;
+      margin-bottom: 24px;
+    }
+
+    .oauth-perms li {
+      padding: 10px 0;
+      font-size: 13px;
+      color: var(--sqsp-gray-700);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--sqsp-gray-100);
+    }
+
+    .oauth-perms li:last-child { border-bottom: none; }
+
+    .oauth-perm-check {
+      width: 20px;
+      height: 20px;
+      background: #e8f5e9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .oauth-perm-check svg { width: 12px; height: 12px; fill: #2e7d32; }
+
+    .oauth-authorize-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--bitly-orange);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .oauth-authorize-btn:hover { background: var(--bitly-orange-hover); }
+
+    .oauth-footer {
+      text-align: center;
+      padding-top: 12px;
+    }
+
+    .oauth-footer a {
+      font-size: 12px;
+      color: var(--sqsp-gray-500);
+      text-decoration: none;
+    }
+
+    .oauth-footer a:hover { text-decoration: underline; }
+
+    /* Step 3: Connecting spinner */
+    .connecting-body {
+      padding: 48px 28px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--sqsp-gray-200);
+      border-top-color: var(--bitly-orange);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .connecting-body p { font-size: 14px; color: var(--sqsp-gray-500); }
+
+    /* Step 4: Success */
+    .success-modal { width: 480px; }
+
+    .success-body { padding: 28px; }
+
+    .success-header-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .success-check {
+      width: 40px;
+      height: 40px;
+      background: #e8f5e9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .success-check svg { width: 20px; height: 20px; fill: #2e7d32; }
+
+    .success-header-row h2 { font-size: 18px; }
+
+    .success-link-box {
+      background: var(--sqsp-gray-100);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .success-link-url {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--bitly-orange);
+      letter-spacing: -0.3px;
+    }
+
+    .copy-btn {
+      padding: 8px 16px;
+      background: var(--sqsp-black);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover { background: #333; }
+    .copy-btn.copied { background: #2e7d32; }
+
+    .success-original {
+      font-size: 12px;
+      color: var(--sqsp-gray-500);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .success-original span { color: var(--sqsp-gray-700); }
+
+    .success-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .success-qr {
+      background: var(--sqsp-gray-100);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .success-qr-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--sqsp-gray-500);
+      margin-bottom: 12px;
+    }
+
+    .qr-placeholder {
+      width: 120px;
+      height: 120px;
+      background: white;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .qr-placeholder canvas { border-radius: var(--radius); }
+
+    .success-stats {
+      background: var(--sqsp-gray-100);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .success-stats-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--sqsp-gray-500);
+      margin-bottom: 12px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--sqsp-gray-200);
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--sqsp-gray-500); }
+    .stat-value { font-weight: 600; }
+
+    .success-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid var(--sqsp-gray-200);
+    }
+
+    .powered-by {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--sqsp-gray-500);
+    }
+
+    .powered-by-logo {
+      width: 16px;
+      height: 16px;
+      background: var(--bitly-orange);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .powered-by-logo svg { width: 10px; height: 10px; fill: white; }
+
+    .dashboard-link {
+      font-size: 13px;
+      color: var(--bitly-orange);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .dashboard-link:hover { text-decoration: underline; }
+
+    /* Step indicator */
+    .step-indicator {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      background: rgba(0,0,0,0.75);
+      border-radius: 24px;
+      padding: 12px 20px;
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .step-dot.active { background: white; width: 24px; border-radius: 4px; }
+
+    .step-label {
+      color: rgba(255,255,255,0.7);
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    /* Animations */
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hidden */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- Squarespace Editor -->
+<div class="sqsp-editor">
+  <!-- Sidebar -->
+  <div class="sqsp-sidebar">
+    <div class="sqsp-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.18L19.82 7 12 10.82 4.18 7 12 4.18z"/></svg>
+      SQUARESPACE
+    </div>
+    <ul class="sqsp-nav">
+      <li>
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        Pages
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+        Design
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        Commerce
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3z"/></svg>
+        Marketing
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+        Analytics
+      </li>
+      <li class="active">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        Settings
+      </li>
+    </ul>
+  </div>
+
+  <!-- Main Content -->
+  <div class="sqsp-main">
+    <div class="sqsp-topbar">
+      <div class="sqsp-topbar-left">
+        <span class="sqsp-site-name">bloom-studio.squarespace.com</span>
+        <span>· Editing</span>
+      </div>
+      <div class="sqsp-topbar-actions">
+        <button class="sqsp-btn sqsp-btn-secondary">Preview</button>
+        <button class="sqsp-btn sqsp-btn-primary" id="publishBtn">Publish</button>
+      </div>
+    </div>
+
+    <div class="sqsp-canvas">
+      <!-- Site Preview -->
+      <div class="site-preview">
+        <div class="site-preview-header">
+          <span class="site-preview-header-brand">Bloom Studio</span>
+          <div class="site-preview-header-nav">
+            <span>Work</span>
+            <span>About</span>
+            <span>Contact</span>
+          </div>
+        </div>
+        <div class="site-preview-hero">
+          <h1>Creative direction<br>that blooms.</h1>
+          <p>Brand strategy, visual identity, and digital experiences for companies that want to stand out.</p>
+          <span class="site-preview-hero-btn">View Our Work</span>
+        </div>
+        <div class="site-preview-section">
+          <div class="site-preview-card">
+            <div class="site-preview-card-icon"></div>
+            <h3>Brand Strategy</h3>
+            <p>Positioning and narrative that connects with your audience.</p>
+          </div>
+          <div class="site-preview-card">
+            <div class="site-preview-card-icon"></div>
+            <h3>Visual Identity</h3>
+            <p>Logos, type systems, and guidelines built to last.</p>
+          </div>
+          <div class="site-preview-card">
+            <div class="site-preview-card-icon"></div>
+            <h3>Digital Design</h3>
+            <p>Websites and apps that feel as good as they look.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Publish Side Panel -->
+<div class="publish-panel" id="publishPanel">
+  <div class="publish-panel-header">
+    <h2>Site Availability</h2>
+    <button class="publish-panel-close" id="closePanelBtn">✕</button>
+  </div>
+  <div class="publish-panel-body">
+    <div class="publish-option selected" id="optPublic">
+      <div class="publish-option-header">
+        <div class="publish-radio"></div>
+        <span class="publish-option-title">Public</span>
+      </div>
+      <p class="publish-option-desc">Your site is visible to everyone on the internet.</p>
+    </div>
+    <div class="publish-option" id="optPrivate">
+      <div class="publish-option-header">
+        <div class="publish-radio"></div>
+        <span class="publish-option-title">Private</span>
+      </div>
+      <p class="publish-option-desc">Only you and contributors can see this site.</p>
+    </div>
+    <div class="publish-option" id="optPassword">
+      <div class="publish-option-header">
+        <div class="publish-radio"></div>
+        <span class="publish-option-title">Password Protected</span>
+      </div>
+      <p class="publish-option-desc">Visitors need a password to view the site.</p>
+    </div>
+  </div>
+  <div class="publish-panel-footer">
+    <button class="publish-save-btn" id="saveSiteBtn">Save</button>
+  </div>
+</div>
+
+<!-- Step 1: Post-Publish Modal -->
+<div class="overlay" id="publishedOverlay">
+  <div class="modal fade-in" id="publishedModal">
+    <div class="modal-header">
+      <div></div>
+      <button class="modal-close" id="closePublished">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="published-check">
+        <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      </div>
+      <h2>Your site is live!</h2>
+      <p class="subtitle">bloom-studio.squarespace.com is now public and ready to share with the world.</p>
+
+      <div class="bitly-cta" id="bitlyCta">
+        <div class="bitly-cta-icon">
+          <svg viewBox="0 0 24 24"><path d="M3.5 5.5l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2zM3.5 15l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2z"/></svg>
+        </div>
+        <div class="bitly-cta-text">
+          <h3>Get a short link to share it</h3>
+          <p>Create a branded Bitly link + QR code in seconds</p>
+        </div>
+        <span class="bitly-cta-arrow">→</span>
+      </div>
+
+      <div class="share-options">
+        <button class="share-btn">Copy URL</button>
+        <button class="share-btn">Email</button>
+        <button class="share-btn">Social</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 2: OAuth Modal -->
+<div class="overlay" id="oauthOverlay">
+  <div class="modal oauth-modal fade-in">
+    <div class="oauth-header">
+      <div class="oauth-logos">
+        <div class="oauth-logo-box oauth-logo-sqsp">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/></svg>
+        </div>
+        <span class="oauth-connect-icon">⟷</span>
+        <div class="oauth-logo-box oauth-logo-bitly">
+          <svg viewBox="0 0 24 24"><path d="M3.5 5.5l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2zM3.5 15l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2z"/></svg>
+        </div>
+      </div>
+      <h2>Connect Bitly</h2>
+      <p>Squarespace wants to connect to your Bitly account</p>
+    </div>
+    <div class="oauth-body">
+      <ul class="oauth-perms">
+        <li>
+          <span class="oauth-perm-check"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+          Create and manage short links
+        </li>
+        <li>
+          <span class="oauth-perm-check"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+          Generate QR codes for your links
+        </li>
+        <li>
+          <span class="oauth-perm-check"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+          View click and scan analytics
+        </li>
+        <li>
+          <span class="oauth-perm-check"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+          Access your custom branded domains
+        </li>
+      </ul>
+      <button class="oauth-authorize-btn" id="authorizeBtn">Authorize Squarespace</button>
+      <div class="oauth-footer">
+        <a href="#">Learn more about Bitly's data practices</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3: Connecting -->
+<div class="overlay" id="connectingOverlay">
+  <div class="modal fade-in">
+    <div class="connecting-body">
+      <div class="spinner"></div>
+      <p>Connecting to Bitly and creating your link...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Step 4: Success -->
+<div class="overlay" id="successOverlay">
+  <div class="modal success-modal fade-in">
+    <div class="modal-header">
+      <div></div>
+      <button class="modal-close" id="closeSuccess">✕</button>
+    </div>
+    <div class="success-body">
+      <div class="success-header-row">
+        <div class="success-check">
+          <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </div>
+        <h2>Your Bitly link is ready</h2>
+      </div>
+
+      <div class="success-link-box">
+        <span class="success-link-url">bit.ly/bloom-studio</span>
+        <button class="copy-btn" id="copyBtn">Copy</button>
+      </div>
+
+      <div class="success-original">
+        Redirects to: <span>bloom-studio.squarespace.com</span>
+      </div>
+
+      <div class="success-grid">
+        <div class="success-qr">
+          <span class="success-qr-label">QR Code</span>
+          <div class="qr-placeholder">
+            <canvas id="qrCanvas" width="120" height="120"></canvas>
+          </div>
+        </div>
+        <div class="success-stats">
+          <span class="success-stats-label">Link Details</span>
+          <div class="stat-row">
+            <span class="stat-label">Created</span>
+            <span class="stat-value">Just now</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Clicks</span>
+            <span class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Domain</span>
+            <span class="stat-value">bit.ly</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="success-footer">
+        <div class="powered-by">
+          <div class="powered-by-logo">
+            <svg viewBox="0 0 24 24"><path d="M3.5 5.5l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2zM3.5 15l2-2 5.5 5.5-2 2zm9.5 0l2-2 5.5 5.5-2 2z"/></svg>
+          </div>
+          Powered by Bitly
+        </div>
+        <a href="#" class="dashboard-link">Open in Bitly Dashboard →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step indicator -->
+<div class="step-indicator" id="stepIndicator">
+  <div class="step-dot active" data-step="0"></div>
+  <div class="step-dot" data-step="1"></div>
+  <div class="step-dot" data-step="2"></div>
+  <div class="step-dot" data-step="3"></div>
+  <span class="step-label">Click "Publish" to start</span>
+</div>
+
+<script>
+  // Simple QR code generator (draws a mock QR pattern)
+  function drawQR(canvas) {
+    const ctx = canvas.getContext('2d');
+    const size = 120;
+    const modules = 21;
+    const moduleSize = size / modules;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    // QR pattern data (simplified representation of "bit.ly/bloom-studio")
+    const pattern = [
+      [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,1,0,0,1,0,1,0,0,1,0,0,0,0,0,1],
+      [1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1],
+      [1,0,1,1,1,0,1,0,0,1,1,1,0,0,1,0,1,1,1,0,1],
+      [1,0,1,1,1,0,1,0,1,0,0,1,1,0,1,0,1,1,1,0,1],
+      [1,0,0,0,0,0,1,0,0,1,0,0,1,0,1,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1],
+      [0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0],
+      [1,0,1,0,1,1,1,1,0,0,1,0,1,1,1,0,1,0,1,0,1],
+      [0,1,0,1,0,0,0,1,1,0,1,1,0,1,0,1,0,1,0,1,0],
+      [1,0,1,1,0,1,1,0,0,1,1,1,0,0,1,1,0,1,1,0,1],
+      [0,1,0,0,1,0,0,1,1,0,0,0,1,1,0,0,1,0,0,1,0],
+      [1,1,0,1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1,1],
+      [0,0,0,0,0,0,0,0,1,0,1,0,0,1,0,1,0,0,1,0,0],
+      [1,1,1,1,1,1,1,0,0,1,1,0,1,0,1,1,0,1,1,1,0],
+      [1,0,0,0,0,0,1,0,1,0,0,1,0,1,0,0,1,0,0,1,1],
+      [1,0,1,1,1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1,0],
+      [1,0,1,1,1,0,1,0,0,0,1,0,0,1,1,1,0,0,1,0,1],
+      [1,0,1,1,1,0,1,0,1,1,1,1,0,0,0,1,1,1,0,1,1],
+      [1,0,0,0,0,0,1,0,0,1,0,0,1,1,0,0,1,0,1,0,0],
+      [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,0,1,1,1,1],
+    ];
+
+    ctx.fillStyle = '#1a1a2e';
+    for (let row = 0; row < modules; row++) {
+      for (let col = 0; col < modules; col++) {
+        if (pattern[row] && pattern[row][col]) {
+          ctx.fillRect(col * moduleSize, row * moduleSize, moduleSize, moduleSize);
+        }
+      }
+    }
+  }
+
+  // State
+  let currentStep = 0;
+  const steps = ['publishPanel', 'publishedOverlay', 'oauthOverlay', 'connectingOverlay', 'successOverlay'];
+  const stepLabels = ['Click "Publish" to start', 'Site published — see the Bitly CTA', 'OAuth authorization', 'Connecting...', 'Short link ready!'];
+
+  function showStep(step) {
+    // Hide all
+    document.getElementById('publishPanel').classList.remove('active');
+    ['publishedOverlay', 'oauthOverlay', 'connectingOverlay', 'successOverlay'].forEach(id => {
+      document.getElementById(id).classList.remove('active');
+    });
+
+    currentStep = step;
+
+    if (step === 0) {
+      // Just the editor, nothing shown
+    } else if (step === 1) {
+      document.getElementById('publishedOverlay').classList.add('active');
+    } else if (step === 2) {
+      document.getElementById('oauthOverlay').classList.add('active');
+    } else if (step === 3) {
+      document.getElementById('connectingOverlay').classList.add('active');
+      // Auto-advance after spinner
+      setTimeout(() => showStep(4), 2000);
+    } else if (step === 4) {
+      document.getElementById('successOverlay').classList.add('active');
+      drawQR(document.getElementById('qrCanvas'));
+    }
+
+    // Update step indicator
+    document.querySelectorAll('.step-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === step);
+    });
+    document.querySelector('.step-label').textContent = stepLabels[step] || '';
+  }
+
+  // Event Listeners
+  document.getElementById('publishBtn').addEventListener('click', () => {
+    document.getElementById('publishPanel').classList.add('active');
+  });
+
+  document.getElementById('closePanelBtn').addEventListener('click', () => {
+    document.getElementById('publishPanel').classList.remove('active');
+  });
+
+  document.getElementById('saveSiteBtn').addEventListener('click', () => {
+    document.getElementById('publishPanel').classList.remove('active');
+    showStep(1);
+  });
+
+  document.getElementById('bitlyCta').addEventListener('click', () => {
+    showStep(2);
+  });
+
+  document.getElementById('authorizeBtn').addEventListener('click', () => {
+    showStep(3);
+  });
+
+  document.getElementById('closePublished').addEventListener('click', () => {
+    showStep(0);
+  });
+
+  document.getElementById('closeSuccess').addEventListener('click', () => {
+    showStep(0);
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function() {
+    navigator.clipboard.writeText('https://bit.ly/bloom-studio');
+    this.textContent = 'Copied!';
+    this.classList.add('copied');
+    setTimeout(() => {
+      this.textContent = 'Copy';
+      this.classList.remove('copied');
+    }, 2000);
+  });
+
+  // Step indicator clicks
+  document.querySelectorAll('.step-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const step = parseInt(dot.dataset.step);
+      showStep(step);
+    });
+  });
+
+  // Publish option selection
+  ['optPublic', 'optPrivate', 'optPassword'].forEach(id => {
+    document.getElementById(id).addEventListener('click', () => {
+      document.querySelectorAll('.publish-option').forEach(el => el.classList.remove('selected'));
+      document.getElementById(id).classList.add('selected');
+    });
+  });
+</script>
+
+</body>
+</html>
